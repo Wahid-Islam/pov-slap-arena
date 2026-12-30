@@ -55,6 +55,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);
 const group=new THREE.Group();scene.add(group);let model=null,headBone=null,headBaseRotation=null,headKick=0,headDirection=1,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
 const handRigs=[];
+let recentSlaps=[];let powerThrowVelocity=0,powerThrowSpin=0,powerThrowTimer=0;
 
 // Audio: each slap interrupts the previous effect and picks a random clip.
 const slapSoundFiles = ['Slap 1.mp3','Slap 2.mp3','Slap 3.mp3','Slap 4.mp3','Slap 7.mp3','Slap 8.mp3','Slap 9.mp3'];
@@ -88,9 +89,10 @@ function makeHand(side){
  const sleeveMat=new THREE.MeshStandardMaterial({color:side<0?0x287ce5:0xed6549,roughness:.9,depthTest:false});
  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.17,.21,.78,16),armMat);arm.rotation.x=Math.PI/2;arm.position.z=.25;rig.add(arm);
  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.19,16),sleeveMat);cuff.rotation.x=Math.PI/2;cuff.position.z=.49;rig.add(cuff);
- const palm=new THREE.Mesh(new THREE.SphereGeometry(.27,20,16),handMat);palm.scale.set(1,.88,.72);palm.position.z=-.10;rig.add(palm);
- for(let i=0;i<4;i++){const finger=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),handMat);finger.scale.set(.85,1.45,.8);finger.position.set((i-1.5)*.085,.13,-.17);rig.add(finger)}
- const thumb=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),handMat);thumb.position.set(side<0?.17:-.17,-.015,-.08);thumb.rotation.z=side<0?-.6:.6;rig.add(thumb);
+ // Closed fist: compact palm, four curled knuckles, and a thumb folded across them.
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(.255,20,16),handMat);palm.scale.set(1,.9,.92);palm.position.set(0,-.015,-.12);rig.add(palm);
+ for(let i=0;i<4;i++){const knuckle=new THREE.Mesh(new THREE.SphereGeometry(.073,14,12),handMat);knuckle.scale.set(1,.92,.82);knuckle.position.set((i-1.5)*.115,.115,-.285);rig.add(knuckle)}
+ const thumb=new THREE.Mesh(new THREE.SphereGeometry(.095,14,12),handMat);thumb.scale.set(1.25,.82,.9);thumb.position.set(side<0?.17:-.17,-.105,-.255);thumb.rotation.z=side<0?-.55:.55;rig.add(thumb);
  rig.position.set(side<0?-.82:.82,-.92,-.72);rig.rotation.z=side<0?-.5:.5;rig.traverse(o=>{if(o.isMesh){o.renderOrder=20;o.frustumCulled=false}});rig.visible=false;
  handRigs.push({rig,side});return rig;
 }
@@ -142,7 +144,14 @@ loader.load('./shorter_character.glb',g=>{
  model.userData.faceBottom=faceBottom;
  
 },undefined,e=>{console.error('Could not load shorter_character.glb',e)});
-function slap(side){startBackgroundMusic();playSlapSound();hit=1;hitSide=side;headKick=.42;headDirection=side<0?-1:1;
+function slap(side){
+ startBackgroundMusic();playSlapSound();
+ const now=performance.now();recentSlaps=recentSlaps.filter(t=>now-t<=7000);recentSlaps.push(now);
+ const isPowerSlap=recentSlaps.length>=20;
+ if(isPowerSlap){
+  recentSlaps=[];powerThrowTimer=1.15;powerThrowVelocity=side*5.8;powerThrowSpin=side*1.65;
+ }
+ hit=1;hitSide=side;headKick=isPowerSlap?.78:.42;headDirection=side<0?-1:1;
  const hand=handRigs.find(h=>h.side===side);
  if(hand){hand.rig.visible=true;hand.rig.userData.progress=0;hand.rig.userData.duration=.34;}
  if(model){
@@ -155,7 +164,7 @@ function slap(side){startBackgroundMusic();playSlapSound();hit=1;hitSide=side;he
   makeBruise(x,y,z,.17+Math.random()*.035);
  }
  score++;combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
- const m=document.querySelector('#message');m.textContent=combo>1?'POW! 💥 x'+combo:'SMACK! 👋';m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
+ const m=document.querySelector('#message');m.textContent=isPowerSlap?'💥 POWER SLAP! 💥':(combo>1?'POW! 💥 x'+combo:'SMACK! 👋');m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
  const p=new THREE.Vector3(side*.18,1.55,1.0);for(let i=0;i<14;i++)particles.push({x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*2,vy:Math.random()*2,vz:(Math.random()-.5)*1.5,life:1});
 }
 document.querySelector('#left').addEventListener('pointerdown',e=>{e.preventDefault();slap(-1)});
@@ -177,7 +186,15 @@ renderer.domElement.addEventListener('pointercancel',stopRotate);
 const clock=new THREE.Clock();
 function resize(){const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(view);resize();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
- if(hit>0){const phase=(1-hit)*Math.PI*5;group.rotation.z=Math.sin(phase)*hit*.19;group.position.x=Math.sin(phase)*hit*.20*hitSide;group.position.y=basePosition.y+Math.abs(Math.sin(phase))*hit*.035;hit=Math.max(0,hit-dt*2.6)}else{group.rotation.z*=.85;group.position.lerp(basePosition,.2)}
+ if(powerThrowTimer>0){
+  powerThrowTimer=Math.max(0,powerThrowTimer-dt);
+  group.position.x+=powerThrowVelocity*dt;
+  group.rotation.y+=powerThrowSpin*dt;
+  powerThrowVelocity*=Math.pow(.16,dt);
+  powerThrowSpin*=Math.pow(.12,dt);
+  if(powerThrowTimer===0){powerThrowVelocity=0;powerThrowSpin=0;}
+ }
+ if(hit>0){const phase=(1-hit)*Math.PI*5;group.rotation.z=Math.sin(phase)*hit*.19;if(powerThrowTimer<=0)group.position.x=basePosition.x+Math.sin(phase)*hit*.20*hitSide;group.position.y=basePosition.y+Math.abs(Math.sin(phase))*hit*.035;hit=Math.max(0,hit-dt*2.6)}else{group.rotation.z*=.85;if(powerThrowTimer<=0)group.position.lerp(basePosition,.2)}
  if(headBone && headBaseRotation){
   headKick=Math.max(0,headKick-dt*1.65);
   const wobble=headKick>0?Math.sin((.42-headKick)*Math.PI*7)*headKick*headDirection:0;
