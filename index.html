@@ -69,6 +69,7 @@ const slapSoundFiles = ['Slap 1.mp3','Slap 2.mp3','Slap 3.mp3','Slap 4.mp3','Sla
 const slapSounds = slapSoundFiles.map(file => { const audio = new Audio('./' + encodeURIComponent(file)); audio.preload='auto'; audio.volume=0.9; return audio; });
 let lastSlapSound = -1;
 function playSlapSound(){
+ if(!soundEnabled)return;
  slapSounds.forEach(audio => { audio.pause(); audio.currentTime=0; });
  let pick=Math.floor(Math.random()*slapSounds.length);
  if(slapSounds.length>1 && pick===lastSlapSound) pick=(pick+1+Math.floor(Math.random()*(slapSounds.length-1)))%slapSounds.length;
