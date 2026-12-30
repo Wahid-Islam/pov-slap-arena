@@ -50,9 +50,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const view=document.querySelector('#view');
 const scene=new THREE.Scene();scene.background=null;
 const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,2.22,3.25);camera.lookAt(0,2.72,0);scene.add(camera);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;view.appendChild(renderer.domElement);
+const isMobile=matchMedia('(max-width: 768px), (pointer: coarse)').matches;\nconst renderer=new THREE.WebGLRenderer({antialias:!isMobile,alpha:true,powerPreference:'high-performance'});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;view.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
-const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);
+const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-3,7,5);key.castShadow=false;scene.add(key);
 const group=new THREE.Group();scene.add(group);let model=null,headBone=null,headBaseRotation=null,headKick=0,headDirection=1,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
 const handRigs=[];
 let recentSlaps=[];let powerThrowVelocity=0,powerThrowSpin=0,powerThrowTimer=0,powerFallElapsed=-1,powerFallSide=1;
@@ -83,7 +83,7 @@ function startBackgroundMusic(){
  window.setInterval(playMusic,12000);
 }
 function makeHand(side){
- const rig=new THREE.Group();camera.add(rig);
+ const rig=new THREE.Group();rig.scale.setScalar(.6);camera.add(rig);
  const armMat=new THREE.MeshStandardMaterial({color:0xc98f6d,roughness:.8,depthTest:false});
  const handMat=new THREE.MeshStandardMaterial({color:0xd9a17d,roughness:.75,depthTest:false});
  const sleeveMat=new THREE.MeshStandardMaterial({color:side<0?0x287ce5:0xed6549,roughness:.9,depthTest:false});
@@ -120,7 +120,7 @@ loader.load('./shorter_character.glb',g=>{
  model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
  group.add(model);group.position.set(0,.02,0);basePosition.copy(group.position);
  model.traverse(o=>{
-  if(o.isMesh){o.castShadow=true;o.receiveShadow=true}
+  if(o.isMesh){o.castShadow=false;o.receiveShadow=false}
   if(o.isBone && /head|neck/i.test(o.name) && !headBone){headBone=o;headBaseRotation=o.rotation.clone()}
  });
  const faceFront=box.max.z*scale+model.position.z+.035;
@@ -147,7 +147,7 @@ function slap(side){
  }
  score++;if(isPowerSlap||combo>=19)combo=0;else combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
  const m=document.querySelector('#message');m.textContent=isPowerSlap?'💥 POWER SLAP! 💥':(combo>1?'POW! 💥 x'+combo:'SMACK! 👋');m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
- const p=new THREE.Vector3(side*.18,1.55,1.0);for(let i=0;i<14;i++)particles.push({x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*2,vy:Math.random()*2,vz:(Math.random()-.5)*1.5,life:1});
+ const p=new THREE.Vector3(side*.18,1.55,1.0);for(let i=0;i<(isMobile?5:9);i++)particles.push({x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*2,vy:Math.random()*2,vz:(Math.random()-.5)*1.5,life:1});
 }
 document.querySelector('#left').addEventListener('pointerdown',e=>{e.preventDefault();slap(-1)});
 document.querySelector('#right').addEventListener('pointerdown',e=>{e.preventDefault();slap(1)});
