@@ -49,11 +49,11 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const view=document.querySelector('#view');
 const scene=new THREE.Scene();scene.background=null;
-const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,1.55,5.5);camera.lookAt(0,1.45,0);scene.add(camera);
+const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,1.72,4.35);camera.lookAt(0,1.72,0);scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;view.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);
-const group=new THREE.Group();scene.add(group);let model=null,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
+const group=new THREE.Group();scene.add(group);let model=null,headBone=null,headBaseRotation=null,headKick=0,headDirection=1,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
 const handRigs=[];
 function makeHand(side){
  const rig=new THREE.Group();camera.add(rig);
@@ -101,10 +101,13 @@ function makeBruise(x,y,z,scale){
 const loader=new GLTFLoader();
 loader.load('./shorter_character.glb',g=>{
  model=g.scene;const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
- const scale=2.35/Math.max(size.y,.001);model.scale.setScalar(scale);
+ const scale=2.85/Math.max(size.y,.001);model.scale.setScalar(scale);
  model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
  group.add(model);group.position.set(0,.02,0);basePosition.copy(group.position);
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ model.traverse(o=>{
+  if(o.isMesh){o.castShadow=true;o.receiveShadow=true}
+  if(o.isBone && /head|neck/i.test(o.name) && !headBone){headBone=o;headBaseRotation=o.rotation.clone()}
+ });
  const faceFront=box.max.z*scale+model.position.z+.035;
  const faceTop=box.max.y*scale+model.position.y;
  const faceBottom=box.min.y*scale+model.position.y;
@@ -113,7 +116,7 @@ loader.load('./shorter_character.glb',g=>{
  model.userData.faceBottom=faceBottom;
  
 },undefined,e=>{console.error('Could not load shorter_character.glb',e)});
-function slap(side){hit=1;hitSide=side;
+function slap(side){hit=1;hitSide=side;headKick=.42;headDirection=side<0?-1:1;
  const hand=handRigs.find(h=>h.side===side);
  if(hand){hand.rig.visible=true;hand.rig.userData.progress=0;hand.rig.userData.duration=.34;}
  if(model){
@@ -140,7 +143,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
  const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;
  lastPointerX=e.clientX;lastPointerY=e.clientY;
  group.rotation.y+=dx*.009;
- group.rotation.x=THREE.MathUtils.clamp(group.rotation.x+dy*.005,-.28,.28);
+ /* vertical drag intentionally disabled: rotation is horizontal only */
 });
 const stopRotate=()=>{rotating=false};
 renderer.domElement.addEventListener('pointerup',stopRotate);
@@ -149,6 +152,12 @@ const clock=new THREE.Clock();
 function resize(){const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(view);resize();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(hit>0){const phase=(1-hit)*Math.PI*5;group.rotation.z=Math.sin(phase)*hit*.19;group.position.x=Math.sin(phase)*hit*.20*hitSide;group.position.y=basePosition.y+Math.abs(Math.sin(phase))*hit*.035;hit=Math.max(0,hit-dt*2.6)}else{group.rotation.z*=.85;group.position.lerp(basePosition,.2)}
+ if(headBone && headBaseRotation){
+  headKick=Math.max(0,headKick-dt*1.65);
+  const wobble=headKick>0?Math.sin((.42-headKick)*Math.PI*7)*headKick*headDirection:0;
+  headBone.rotation.y=headBaseRotation.y+wobble;
+  headBone.rotation.z=headBaseRotation.z-wobble*.32;
+ }
  for(const h of handRigs){if(h.rig.visible){
   const p=Math.min(1,(h.rig.userData.progress||0)+dt/(h.rig.userData.duration||.34));
   h.rig.userData.progress=p;
