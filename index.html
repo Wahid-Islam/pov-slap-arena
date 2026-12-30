@@ -91,7 +91,7 @@ function makeBruise(x,y,z,scale){
   ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(px,py,r,r*(.45+Math.random()*.45),Math.random(),0,Math.PI*2);ctx.fill();
  }
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
- const material=new THREE.SpriteMaterial({map:texture,transparent:true,opacity:.82,depthWrite:false,depthTest:false,blending:THREE.NormalBlending});
+ const material=new THREE.SpriteMaterial({map:texture,transparent:true,opacity:.96,depthWrite:false,depthTest:false,blending:THREE.NormalBlending});
  const mark=new THREE.Sprite(material);mark.position.set(x,y,z);mark.scale.set(scale,scale*.62,1);mark.renderOrder=5;
  group.add(mark);bruises.push(mark);
 }
@@ -114,12 +114,13 @@ function slap(side){hit=1;hitSide=side;
  const hand=handRigs.find(h=>h.side===side);
  if(hand){hand.rig.visible=true;hand.rig.userData.progress=0;hand.rig.userData.duration=.34;}
  if(model){
-  const top=model.userData.faceTop||1.9,bottom=model.userData.faceBottom||0.9,z=model.userData.faceFront||.5;
-  const spots=[[-.22,.70], [.22,.69], [0,.48], [-.12,.86], [.13,.53], [.30,.58], [-.30,.58], [0,.76]];
-  const spot=spots[(score)%spots.length];
-  const x=spot[0]+(Math.random()-.5)*.055;
-  const y=bottom+(top-bottom)*spot[1]+(Math.random()-.5)*.045;
-  makeBruise(x,y,z+.012,.14+Math.random()*.045);
+  // The model bounds include the shirt and shoulders; keep marks in the upper-face band.
+  const z=(model.userData.faceFront||.5)+.045;
+  const spots=[[-.19,1.88], [.19,1.87], [-.25,1.73], [.25,1.73], [0,1.80], [-.12,1.66], [.13,1.66], [0,1.94]];
+  const spot=spots[score%spots.length];
+  const x=spot[0]+(Math.random()-.5)*.035;
+  const y=spot[1]+(Math.random()-.5)*.035;
+  makeBruise(x,y,z,.17+Math.random()*.035);
  }
  score++;combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
  const m=document.querySelector('#message');m.textContent=combo>1?'POW! 💥 x'+combo:'SMACK! 👋';m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
