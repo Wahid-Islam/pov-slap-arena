@@ -55,6 +55,32 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);
 const group=new THREE.Group();scene.add(group);let model=null,headBone=null,headBaseRotation=null,headKick=0,headDirection=1,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
 const handRigs=[];
+
+// Audio: each slap interrupts the previous effect and picks a random clip.
+const slapSoundFiles = ['Slap 1.mp3','Slap 2.mp3','Slap 3.mp3','Slap 4.mp3','Slap 7.mp3','Slap 8.mp3','Slap 9.mp3'];
+const slapSounds = slapSoundFiles.map(file => { const audio = new Audio('./' + encodeURIComponent(file)); audio.preload='auto'; audio.volume=0.9; return audio; });
+let lastSlapSound = -1;
+function playSlapSound(){
+ slapSounds.forEach(audio => { audio.pause(); audio.currentTime=0; });
+ let pick=Math.floor(Math.random()*slapSounds.length);
+ if(slapSounds.length>1 && pick===lastSlapSound) pick=(pick+1+Math.floor(Math.random()*(slapSounds.length-1)))%slapSounds.length;
+ lastSlapSound=pick;
+ const audio=slapSounds[pick];audio.currentTime=0;
+ const playback=audio.play();if(playback && playback.catch)playback.catch(()=>{});
+}
+
+// Browsers require a user gesture before audio can start. Start the music
+// on the first slap, then restart it every 30 seconds without stacking tracks.
+const backgroundMusic = new Audio('./Background.mp3');
+backgroundMusic.preload='auto';backgroundMusic.loop=false;backgroundMusic.volume=0.28;
+let backgroundMusicStarted=false;
+function startBackgroundMusic(){
+ if(backgroundMusicStarted)return;
+ backgroundMusicStarted=true;
+ const playMusic=()=>{backgroundMusic.pause();backgroundMusic.currentTime=0;const p=backgroundMusic.play();if(p && p.catch)p.catch(()=>{});};
+ playMusic();
+ window.setInterval(playMusic,30000);
+}
 function makeHand(side){
  const rig=new THREE.Group();camera.add(rig);
  const armMat=new THREE.MeshStandardMaterial({color:0xc98f6d,roughness:.8,depthTest:false});
@@ -116,7 +142,7 @@ loader.load('./shorter_character.glb',g=>{
  model.userData.faceBottom=faceBottom;
  
 },undefined,e=>{console.error('Could not load shorter_character.glb',e)});
-function slap(side){hit=1;hitSide=side;headKick=.42;headDirection=side<0?-1:1;
+function slap(side){startBackgroundMusic();playSlapSound();hit=1;hitSide=side;headKick=.42;headDirection=side<0?-1:1;
  const hand=handRigs.find(h=>h.side===side);
  if(hand){hand.rig.visible=true;hand.rig.userData.progress=0;hand.rig.userData.duration=.34;}
  if(model){
