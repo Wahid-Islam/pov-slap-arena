@@ -120,7 +120,9 @@ function slap(side){
  const now=performance.now();recentSlaps=recentSlaps.filter(t=>now-t<=3000);recentSlaps.push(now);
  const isPowerSlap=recentSlaps.length>=20;
  if(isPowerSlap){
-  recentSlaps=[];combo=0;powerThrowTimer=2;powerThrowVelocity=side*5.8;powerThrowSpin=side*1.65;powerFallElapsed=0;
+  recentSlaps=[];combo=0;
+  document.querySelector('#combo').textContent='0';
+  powerThrowTimer=2;powerThrowVelocity=side*5.8;powerThrowSpin=side*1.65;powerFallElapsed=0;
  }
  hit=1;hitSide=side;headKick=isPowerSlap?.78:.42;headDirection=side<0?-1:1;
  const hand=handRigs.find(h=>h.side===side);
