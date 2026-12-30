@@ -67,15 +67,14 @@ function makeHand(side){
 }
 makeHand(-1);makeHand(1);
 const bruises=[];
-function makeBruise(x,y,scale){
+function makeBruise(x,y,z,scale){
  const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');
- const g=ctx.createRadialGradient(64,64,5,64,64,60);
- g.addColorStop(0,'rgba(70,25,70,.78)');g.addColorStop(.42,'rgba(115,48,82,.58)');g.addColorStop(.75,'rgba(150,75,85,.28)');g.addColorStop(1,'rgba(150,75,85,0)');
+ const g=ctx.createRadialGradient(64,64,4,64,64,60);
+ g.addColorStop(0,'rgba(48,12,65,.88)');g.addColorStop(.35,'rgba(91,30,91,.72)');g.addColorStop(.7,'rgba(139,55,91,.42)');g.addColorStop(1,'rgba(150,75,85,0)');
  ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
- const tex=new THREE.CanvasTexture(c);const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false});
- const s=new THREE.Sprite(mat);s.position.set(x,y,.58);s.scale.set(scale,scale*.78,1);s.visible=false;scene.add(s);bruises.push(s);
+ const tex=new THREE.CanvasTexture(c);const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false});
+ const s=new THREE.Sprite(mat);s.position.set(x,y,z);s.scale.set(scale,scale*.78,1);s.renderOrder=5;group.add(s);bruises.push(s);
 }
-makeBruise(-.22,1.72,.32);makeBruise(.23,1.69,.30);makeBruise(0,1.48,.25);
 const loader=new GLTFLoader();
 loader.load('./colored_bust.glb',g=>{
  model=g.scene;const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
@@ -83,9 +82,26 @@ loader.load('./colored_bust.glb',g=>{
  model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
  group.add(model);group.position.set(0,.02,0);basePosition.copy(group.position);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ const faceFront=box.max.z*scale+model.position.z+.035;
+ const faceTop=box.max.y*scale+model.position.y;
+ const faceBottom=box.min.y*scale+model.position.y;
+ model.userData.faceFront=faceFront;
+ model.userData.faceTop=faceTop;
+ model.userData.faceBottom=faceBottom;
  status.textContent='Your 3D character is ready — slap away!';
 },undefined,e=>{console.error(e);status.textContent='Could not load model. Add colored_bust.glb beside index.html.'});
-function slap(side){hit=1;hitSide=side;const hand=handRigs.find(h=>h.side===side);if(hand){hand.rig.visible=true;hand.rig.position.set(side<0?-.72:.72,-.65,-1.05);hand.rig.rotation.z=side<0?-.35:.35;hand.rig.userData.swing=1;}const bruise=bruises.find(b=>!b.visible);if(bruise)bruise.visible=true;score++;combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
+function slap(side){hit=1;hitSide=side;
+ const hand=handRigs.find(h=>h.side===side);
+ if(hand){hand.rig.visible=true;hand.rig.userData.progress=0;hand.rig.userData.duration=.34;}
+ if(model){
+  const top=model.userData.faceTop||1.9,bottom=model.userData.faceBottom||0.9,z=model.userData.faceFront||.5;
+  const spots=[[-.22,.70], [.22,.69], [0,.48], [-.12,.86], [.13,.53], [.30,.58], [-.30,.58], [0,.76]];
+  const spot=spots[(score)%spots.length];
+  const x=spot[0]+(Math.random()-.5)*.055;
+  const y=bottom+(top-bottom)*spot[1]+(Math.random()-.5)*.045;
+  makeBruise(x,y,z+.012,.20+Math.random()*.08);
+ }
+ score++;combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
  const m=document.querySelector('#message');m.textContent=combo>1?'POW! 💥 x'+combo:'SMACK! 👋';m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
  const p=new THREE.Vector3(side*.18,1.55,1.0);for(let i=0;i<14;i++)particles.push({x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*2,vy:Math.random()*2,vz:(Math.random()-.5)*1.5,life:1});
 }
@@ -96,7 +112,21 @@ const clock=new THREE.Clock();
 function resize(){const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(view);resize();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(hit>0){const phase=(1-hit)*Math.PI*5;group.rotation.z=Math.sin(phase)*hit*.19;group.position.x=Math.sin(phase)*hit*.20*hitSide;group.position.y=basePosition.y+Math.abs(Math.sin(phase))*hit*.035;hit=Math.max(0,hit-dt*2.6)}else{group.rotation.z*=.85;group.position.lerp(basePosition,.2)}
- for(const h of handRigs){if(h.rig.visible){const t=h.rig.userData.swing||0;h.rig.position.x=(h.side<0?-.72:.72)+(h.side<0?1:-1)*.50*(1-t);h.rig.position.y=-.65+.24*(1-t);h.rig.position.z=-1.05-.62*(1-t);h.rig.rotation.z=(h.side<0?-.35:.35)+(h.side<0?-.25:.25)*(1-t);h.rig.userData.swing=Math.max(0,t-dt*3.2);if(h.rig.userData.swing===0)h.rig.visible=false;}}
+ for(const h of handRigs){if(h.rig.visible){
+  const p=Math.min(1,(h.rig.userData.progress||0)+dt/(h.rig.userData.duration||.34));
+  h.rig.userData.progress=p;
+  // Fast forward slap, brief impact, then pull the hand back to the lower edge.
+  const approach=p<.48?p/.48:1;
+  const retract=p<.48?0:(p-.48)/.52;
+  const ease=approach*approach*(3-2*approach);
+  const pull=retract*retract*(3-2*retract);
+  const startX=h.side*.92,hitX=h.side*.10;
+  h.rig.position.set(THREE.MathUtils.lerp(startX,hitX,ease)*(1-pull)+h.side*.92*pull,
+    THREE.MathUtils.lerp(-.88,-.22,ease)*(1-pull)-.88*pull,
+    THREE.MathUtils.lerp(-1.15,-2.55,ease)*(1-pull)-1.15*pull);
+  h.rig.rotation.z=(h.side<0?-.55:.55)*(1-pull)+(h.side<0?-.35:.35)*pull;
+  if(p>=1)h.rig.visible=false;
+ }}
  particles=particles.filter(p=>p.life>0);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=3*dt;p.life-=dt*1.8;}
  renderer.render(scene,camera);
 }animate();
