@@ -87,7 +87,7 @@ function makeHand(side){
  const rig=new THREE.Group();rig.scale.setScalar(.6);camera.add(rig);
  const armMat=new THREE.MeshStandardMaterial({color:0xc98f6d,roughness:.8,depthTest:false});
  const handMat=new THREE.MeshStandardMaterial({color:0xd9a17d,roughness:.75,depthTest:false});
- const sleeveMat=new THREE.MeshStandardMaterial({color:side<0?0x287ce5:0xed6549,roughness:.9,depthTest:false});
+ const sleeveMat=new THREE.MeshStandardMaterial({color:0xed6549,roughness:.9,depthTest:false});
  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.17,.21,.78,16),armMat);arm.rotation.x=Math.PI/2;arm.position.z=.25;rig.add(arm);
  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.19,16),sleeveMat);cuff.rotation.x=Math.PI/2;cuff.position.z=.49;rig.add(cuff);
  // Open palm inspired by the reference: broad palm, four upright fingers,
