@@ -97,35 +97,6 @@ function makeHand(side){
  handRigs.push({rig,side});return rig;
 }
 makeHand(-1);makeHand(1);
-const bruises=[];
-function makeBruise(x,y,z,scale){
- // Soft, uneven tissue discoloration rather than a perfect purple dot.
- const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
- const ctx=canvas.getContext('2d');
- ctx.save();ctx.translate(96,96);ctx.rotate((Math.random()-.5)*.9);
- const rx=72*(.85+Math.random()*.25),ry=43*(.85+Math.random()*.25);
- const base=ctx.createRadialGradient(-8,-4,5,0,0,78);
- base.addColorStop(0,'rgba(91,43,49,.36)');
- base.addColorStop(.34,'rgba(116,57,59,.30)');
- base.addColorStop(.68,'rgba(143,83,77,.17)');
- base.addColorStop(1,'rgba(143,83,77,0)');
- ctx.scale(1,ry/rx);ctx.fillStyle=base;ctx.beginPath();
- for(let i=0;i<=48;i++){const t=i/48*Math.PI*2,r=rx*(.82+Math.sin(i*2.7)*.055+Math.sin(i*5.1)*.035);const px=Math.cos(t)*r,py=Math.sin(t)*r;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)}
- ctx.closePath();ctx.fill();ctx.restore();
- // A few muted, irregular capillary tones break up the edge without looking like spots.
- for(let i=0;i<18;i++){
-  const px=96+(Math.random()-.5)*116,py=96+(Math.random()-.5)*70;
-  const r=2+Math.random()*8;
-  const g=ctx.createRadialGradient(px,py,0,px,py,r);
-  g.addColorStop(0,Math.random()>.5?'rgba(112,53,61,.14)':'rgba(151,91,78,.12)');
-  g.addColorStop(1,'rgba(130,75,75,0)');
-  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(px,py,r,r*(.45+Math.random()*.45),Math.random(),0,Math.PI*2);ctx.fill();
- }
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
- const material=new THREE.SpriteMaterial({map:texture,transparent:true,opacity:.96,depthWrite:false,depthTest:false,blending:THREE.NormalBlending});
- const mark=new THREE.Sprite(material);mark.position.set(x,y,z);mark.scale.set(scale,scale*.62,1);mark.renderOrder=5;
- group.add(mark);bruises.push(mark);
-}
 const loader=new GLTFLoader();
 loader.load('./shorter_character.glb',g=>{
  model=g.scene;const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
@@ -155,13 +126,6 @@ function slap(side){
  const hand=handRigs.find(h=>h.side===side);
  if(hand){hand.rig.visible=true;hand.rig.userData.progress=0;hand.rig.userData.duration=.34;}
  if(model){
-  // The model bounds include the shirt and shoulders; keep marks in the upper-face band.
-  const z=(model.userData.faceFront||.5)+.045;
-  const spots=[[-.19,1.88], [.19,1.87], [-.25,1.73], [.25,1.73], [0,1.80], [-.12,1.66], [.13,1.66], [0,1.94]];
-  const spot=spots[score%spots.length];
-  const x=spot[0]+(Math.random()-.5)*.035;
-  const y=spot[1]+(Math.random()-.5)*.035;
-  makeBruise(x,y,z,.17+Math.random()*.035);
  }
  score++;combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
  const m=document.querySelector('#message');m.textContent=isPowerSlap?'💥 POWER SLAP! 💥':(combo>1?'POW! 💥 x'+combo:'SMACK! 👋');m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
