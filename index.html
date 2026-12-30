@@ -7,8 +7,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101820;color:#fff;font-family:system-ui,Arial;overflow:hidden}
 #game{height:100dvh;display:flex;flex-direction:column;max-width:900px;margin:auto}
-#view{position:relative;flex:1;min-height:0;background:linear-gradient(#8ebbd0,#dce6e4 55%,#405447 56%,#172b25)}
-canvas{display:block;width:100%;height:100%;touch-action:none}
+#view{position:relative;flex:1;min-height:0;background:#a9cbd8 url('./Screenshot%202026-12-31%20023606.png') center center/cover no-repeat}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 .hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
 .pill{background:#101c24d9;border-radius:12px;padding:8px 13px;font-weight:800;font-size:14px}
 .name-card{position:absolute;z-index:2;top:68px;left:50%;transform:translateX(-50%);padding:9px 25px;border:2px solid #f3d27a;border-radius:10px;background:linear-gradient(135deg,#25313d,#101820);color:#ffe08a;font-size:clamp(20px,5vw,28px);font-weight:1000;letter-spacing:4px;text-shadow:0 2px 8px #000;box-shadow:0 5px 18px #0008;pointer-events:none}
@@ -35,7 +35,7 @@ small{display:block;font-size:11px;opacity:.85;margin-top:3px}
   <button id="left">👈 LEFT SLAP<small>Left hand</small></button>
   <button id="right">RIGHT SLAP 👉<small>Right hand</small></button>
  </div>
- <div class="footer"><span>YOUR POV · Face your opponent</span><button id="reset">↻ Restart</button></div>
+ <div class="footer"><span>DRAG TO ROTATE · Face your opponent</span><button id="reset">↻ Restart</button></div>
 </div>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -44,12 +44,11 @@ small{display:block;font-size:11px;opacity:.85;margin-top:3px}
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const view=document.querySelector('#view'), status=document.querySelector('#status');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9cbd8);scene.fog=new THREE.Fog(0xa9cbd8,8,22);
+const scene=new THREE.Scene();scene.background=null;
 const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,1.55,5.5);camera.lookAt(0,1.45,0);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;view.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;view.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x526c58,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;floor.receiveShadow=true;scene.add(floor);
 const group=new THREE.Group();scene.add(group);let model=null,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
 const handRigs=[];
 function makeHand(side){
@@ -129,6 +128,19 @@ function slap(side){hit=1;hitSide=side;
 document.querySelector('#left').addEventListener('pointerdown',e=>{e.preventDefault();slap(-1)});
 document.querySelector('#right').addEventListener('pointerdown',e=>{e.preventDefault();slap(1)});
 document.querySelector('#reset').onclick=()=>{score=combo=hit=0;document.querySelector('#score').textContent='0';document.querySelector('#combo').textContent='0';particles=[];for(const bruise of bruises){group.remove(bruise);bruise.material.map?.dispose();bruise.material.dispose()}bruises.length=0;};
+// Drag on the scene to rotate the character and inspect from different angles.
+let rotating=false,lastPointerX=0,lastPointerY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{rotating=true;lastPointerX=e.clientX;lastPointerY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!rotating)return;
+ const dx=e.clientX-lastPointerX,dy=e.clientY-lastPointerY;
+ lastPointerX=e.clientX;lastPointerY=e.clientY;
+ group.rotation.y+=dx*.009;
+ group.rotation.x=THREE.MathUtils.clamp(group.rotation.x+dy*.005,-.28,.28);
+});
+const stopRotate=()=>{rotating=false};
+renderer.domElement.addEventListener('pointerup',stopRotate);
+renderer.domElement.addEventListener('pointercancel',stopRotate);
 const clock=new THREE.Clock();
 function resize(){const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(view);resize();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
