@@ -55,7 +55,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);
 const group=new THREE.Group();scene.add(group);let model=null,headBone=null,headBaseRotation=null,headKick=0,headDirection=1,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
 const handRigs=[];
-let recentSlaps=[];let powerThrowVelocity=0,powerThrowSpin=0,powerThrowTimer=0;
+let recentSlaps=[];let powerThrowVelocity=0,powerThrowSpin=0,powerThrowTimer=0,powerFallElapsed=-1;
 
 // Audio: each slap interrupts the previous effect and picks a random clip.
 const slapSoundFiles = ['Slap 1.mp3','Slap 2.mp3','Slap 3.mp3','Slap 4.mp3','Slap 7.mp3','Slap 8.mp3','Slap 9.mp3'];
@@ -80,7 +80,7 @@ function startBackgroundMusic(){
  backgroundMusicStarted=true;
  const playMusic=()=>{backgroundMusic.pause();backgroundMusic.currentTime=0;const p=backgroundMusic.play();if(p && p.catch)p.catch(()=>{});};
  playMusic();
- window.setInterval(playMusic,30000);
+ window.setInterval(playMusic,12000);
 }
 function makeHand(side){
  const rig=new THREE.Group();camera.add(rig);
@@ -117,17 +117,17 @@ loader.load('./shorter_character.glb',g=>{
 },undefined,e=>{console.error('Could not load shorter_character.glb',e)});
 function slap(side){
  startBackgroundMusic();playSlapSound();
- const now=performance.now();recentSlaps=recentSlaps.filter(t=>now-t<=7000);recentSlaps.push(now);
+ const now=performance.now();recentSlaps=recentSlaps.filter(t=>now-t<=3000);recentSlaps.push(now);
  const isPowerSlap=recentSlaps.length>=20;
  if(isPowerSlap){
-  recentSlaps=[];powerThrowTimer=1.15;powerThrowVelocity=side*5.8;powerThrowSpin=side*1.65;
+  recentSlaps=[];combo=0;powerThrowTimer=2;powerThrowVelocity=side*5.8;powerThrowSpin=side*1.65;powerFallElapsed=0;
  }
  hit=1;hitSide=side;headKick=isPowerSlap?.78:.42;headDirection=side<0?-1:1;
  const hand=handRigs.find(h=>h.side===side);
  if(hand){hand.rig.visible=true;hand.rig.userData.progress=0;hand.rig.userData.duration=.34;}
  if(model){
  }
- score++;combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
+ score++;if(!isPowerSlap)combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
  const m=document.querySelector('#message');m.textContent=isPowerSlap?'💥 POWER SLAP! 💥':(combo>1?'POW! 💥 x'+combo:'SMACK! 👋');m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
  const p=new THREE.Vector3(side*.18,1.55,1.0);for(let i=0;i<14;i++)particles.push({x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*2,vy:Math.random()*2,vz:(Math.random()-.5)*1.5,life:1});
 }
@@ -150,6 +150,17 @@ renderer.domElement.addEventListener('pointercancel',stopRotate);
 const clock=new THREE.Clock();
 function resize(){const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(view);resize();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ if(powerFallElapsed>=0){
+  powerFallElapsed=Math.min(2,powerFallElapsed+dt);
+  const t=powerFallElapsed;
+  // Tip backwards, stay down briefly, then recover upright at the 2-second mark.
+  let fallAmount;
+  if(t<.35){const p=t/.35;fallAmount=p*p*(3-2*p);}
+  else if(t<1.35)fallAmount=1;
+  else {const p=(t-1.35)/.65;fallAmount=1-p*p*(3-2*p);}
+  group.rotation.x=-1.05*fallAmount;
+  if(t>=2){powerFallElapsed=-1;group.rotation.x=0;}
+ }
  if(powerThrowTimer>0){
   powerThrowTimer=Math.max(0,powerThrowTimer-dt);
   group.position.x+=powerThrowVelocity*dt;
