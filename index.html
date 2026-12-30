@@ -129,7 +129,7 @@ function slap(side){
  if(hand){hand.rig.visible=true;hand.rig.userData.progress=0;hand.rig.userData.duration=.34;}
  if(model){
  }
- score++;if(!isPowerSlap)combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
+ score++;if(isPowerSlap||combo>=19)combo=0;else combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
  const m=document.querySelector('#message');m.textContent=isPowerSlap?'💥 POWER SLAP! 💥':(combo>1?'POW! 💥 x'+combo:'SMACK! 👋');m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
  const p=new THREE.Vector3(side*.18,1.55,1.0);for(let i=0;i<14;i++)particles.push({x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*2,vy:Math.random()*2,vz:(Math.random()-.5)*1.5,life:1});
 }
