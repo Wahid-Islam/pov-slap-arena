@@ -49,7 +49,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const view=document.querySelector('#view'), status=document.querySelector('#status');
 const scene=new THREE.Scene();scene.background=null;
-const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,1.55,5.5);camera.lookAt(0,1.45,0);
+const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,1.55,5.5);camera.lookAt(0,1.45,0);scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;view.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);
@@ -60,11 +60,11 @@ function makeHand(side){
  const armMat=new THREE.MeshStandardMaterial({color:0xc98f6d,roughness:.8});
  const handMat=new THREE.MeshStandardMaterial({color:0xd9a17d,roughness:.75});
  const sleeveMat=new THREE.MeshStandardMaterial({color:side<0?0x287ce5:0xed6549,roughness:.9});
- const arm=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.58,12),armMat);arm.rotation.x=Math.PI/2;arm.position.z=.25;rig.add(arm);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.16,12),sleeveMat);cuff.rotation.x=Math.PI/2;cuff.position.z=.49;rig.add(cuff);
- const palm=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),handMat);palm.scale.set(1,.88,.72);palm.position.z=-.10;rig.add(palm);
- for(let i=0;i<4;i++){const finger=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),handMat);finger.scale.set(.85,1.45,.8);finger.position.set((i-1.5)*.085,.13,-.17);rig.add(finger)}
- const thumb=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),handMat);thumb.position.set(side<0?.17:-.17,-.015,-.08);thumb.rotation.z=side<0?-.6:.6;rig.add(thumb);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.14,.17,.68,16),armMat);arm.rotation.x=Math.PI/2;arm.position.z=.25;rig.add(arm);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.19,16),sleeveMat);cuff.rotation.x=Math.PI/2;cuff.position.z=.49;rig.add(cuff);
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(.23,20,16),handMat);palm.scale.set(1,.88,.72);palm.position.z=-.10;rig.add(palm);
+ for(let i=0;i<4;i++){const finger=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),handMat);finger.scale.set(.85,1.45,.8);finger.position.set((i-1.5)*.085,.13,-.17);rig.add(finger)}
+ const thumb=new THREE.Mesh(new THREE.SphereGeometry(.085,12,10),handMat);thumb.position.set(side<0?.17:-.17,-.015,-.08);thumb.rotation.z=side<0?-.6:.6;rig.add(thumb);
  rig.position.set(side<0?-.72:.72,-.65,-1.05);rig.rotation.z=side<0?-.35:.35;rig.visible=false;
  handRigs.push({rig,side});return rig;
 }
@@ -157,10 +157,10 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   const retract=p<.48?0:(p-.48)/.52;
   const ease=approach*approach*(3-2*approach);
   const pull=retract*retract*(3-2*retract);
-  const startX=h.side*.92,hitX=h.side*.10;
+  const startX=h.side*.88,hitX=h.side*.06;
   h.rig.position.set(THREE.MathUtils.lerp(startX,hitX,ease)*(1-pull)+h.side*.92*pull,
-    THREE.MathUtils.lerp(-.88,-.22,ease)*(1-pull)-.88*pull,
-    THREE.MathUtils.lerp(-1.15,-2.55,ease)*(1-pull)-1.15*pull);
+    THREE.MathUtils.lerp(-.95,-.12,ease)*(1-pull)-.88*pull,
+    THREE.MathUtils.lerp(-.72,-1.05,ease)*(1-pull)-1.15*pull);
   h.rig.rotation.z=(h.side<0?-.55:.55)*(1-pull)+(h.side<0?-.35:.35)*pull;
   if(p>=1)h.rig.visible=false;
  }}
