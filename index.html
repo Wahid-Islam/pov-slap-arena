@@ -49,6 +49,31 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x526c58,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;floor.receiveShadow=true;scene.add(floor);
 const group=new THREE.Group();scene.add(group);let model=null,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
+const handRigs=[];
+function makeHand(side){
+ const rig=new THREE.Group();camera.add(rig);
+ const armMat=new THREE.MeshStandardMaterial({color:0xc98f6d,roughness:.8});
+ const handMat=new THREE.MeshStandardMaterial({color:0xd9a17d,roughness:.75});
+ const sleeveMat=new THREE.MeshStandardMaterial({color:side<0?0x287ce5:0xed6549,roughness:.9});
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.58,12),armMat);arm.rotation.x=Math.PI/2;arm.position.z=.25;rig.add(arm);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.16,12),sleeveMat);cuff.rotation.x=Math.PI/2;cuff.position.z=.49;rig.add(cuff);
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),handMat);palm.scale.set(1,.88,.72);palm.position.z=-.10;rig.add(palm);
+ for(let i=0;i<4;i++){const finger=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),handMat);finger.scale.set(.85,1.45,.8);finger.position.set((i-1.5)*.085,.13,-.17);rig.add(finger)}
+ const thumb=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),handMat);thumb.position.set(side<0?.17:-.17,-.015,-.08);thumb.rotation.z=side<0?-.6:.6;rig.add(thumb);
+ rig.position.set(side<0?-.72:.72,-.65,-1.05);rig.rotation.z=side<0?-.35:.35;rig.visible=false;
+ handRigs.push({rig,side});return rig;
+}
+makeHand(-1);makeHand(1);
+const bruises=[];
+function makeBruise(x,y,scale){
+ const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');
+ const g=ctx.createRadialGradient(64,64,5,64,64,60);
+ g.addColorStop(0,'rgba(70,25,70,.78)');g.addColorStop(.42,'rgba(115,48,82,.58)');g.addColorStop(.75,'rgba(150,75,85,.28)');g.addColorStop(1,'rgba(150,75,85,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+ const tex=new THREE.CanvasTexture(c);const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false});
+ const s=new THREE.Sprite(mat);s.position.set(x,y,.58);s.scale.set(scale,scale*.78,1);s.visible=false;scene.add(s);bruises.push(s);
+}
+makeBruise(-.22,1.72,.32);makeBruise(.23,1.69,.30);makeBruise(0,1.48,.25);
 const loader=new GLTFLoader();
 loader.load('./colored_bust.glb',g=>{
  model=g.scene;const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
@@ -58,7 +83,7 @@ loader.load('./colored_bust.glb',g=>{
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  status.textContent='Your 3D character is ready — slap away!';
 },undefined,e=>{console.error(e);status.textContent='Could not load model. Add colored_bust.glb beside index.html.'});
-function slap(side){hit=1;hitSide=side;score++;combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
+function slap(side){hit=1;hitSide=side;const hand=handRigs.find(h=>h.side===side);if(hand){hand.rig.visible=true;hand.rig.position.set(side<0?-.72:.72,-.65,-1.05);hand.rig.rotation.z=side<0?-.35:.35;hand.rig.userData.swing=1;}const bruise=bruises.find(b=>!b.visible);if(bruise)bruise.visible=true;score++;combo++;document.querySelector('#score').textContent=score;document.querySelector('#combo').textContent=combo;
  const m=document.querySelector('#message');m.textContent=combo>1?'POW! 💥 x'+combo:'SMACK! 👋';m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');
  const p=new THREE.Vector3(side*.18,1.55,1.0);for(let i=0;i<14;i++)particles.push({x:p.x,y:p.y,z:p.z,vx:(Math.random()-.5)*2,vy:Math.random()*2,vz:(Math.random()-.5)*1.5,life:1});
 }
@@ -69,6 +94,7 @@ const clock=new THREE.Clock();
 function resize(){const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(view);resize();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(hit>0){const phase=(1-hit)*Math.PI*5;group.rotation.z=Math.sin(phase)*hit*.19;group.position.x=Math.sin(phase)*hit*.20*hitSide;group.position.y=basePosition.y+Math.abs(Math.sin(phase))*hit*.035;hit=Math.max(0,hit-dt*2.6)}else{group.rotation.z*=.85;group.position.lerp(basePosition,.2)}
+ for(const h of handRigs){if(h.rig.visible){const t=h.rig.userData.swing||0;h.rig.position.x=(h.side<0?-.72:.72)+(h.side<0?1:-1)*.50*(1-t);h.rig.position.y=-.65+.24*(1-t);h.rig.position.z=-1.05-.62*(1-t);h.rig.rotation.z=(h.side<0?-.35:.35)+(h.side<0?-.25:.25)*(1-t);h.rig.userData.swing=Math.max(0,t-dt*3.2);if(h.rig.userData.swing===0)h.rig.visible=false;}}
  particles=particles.filter(p=>p.life>0);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=3*dt;p.life-=dt*1.8;}
  renderer.render(scene,camera);
 }animate();
