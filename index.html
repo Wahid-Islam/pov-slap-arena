@@ -24,7 +24,12 @@ button:active{transform:translateY(4px);box-shadow:0 1px 0 #704a20,0 3px 8px #00
 small{display:block;font-size:11px;opacity:.9;margin-top:5px}
 .footer{position:absolute;z-index:5;bottom:0;left:0;right:0;display:flex;justify-content:center;align-items:center;padding:9px 14px 12px;background:linear-gradient(0deg,rgba(12,25,23,.78),transparent);color:#fff4d4;font-size:12px;text-shadow:0 2px 4px #000;pointer-events:none}
 #reset{pointer-events:auto;position:absolute;right:14px;bottom:8px;min-height:0;padding:7px 12px;border-width:2px;border-radius:12px;font-size:12px}
-#status{position:absolute;z-index:6;bottom:12px;left:50%;transform:translateX(-50%);background:#17252be8;border:1px solid #f7cf62;padding:7px 12px;border-radius:12px;font-size:11px;white-space:nowrap;box-shadow:0 3px 10px #0006}\n#utility-controls{position:absolute;z-index:7;top:76px;right:12px;display:flex;gap:8px;pointer-events:auto}\n.utility-button{min-height:38px;padding:7px 11px;border:2px solid #f7cf62;border-radius:12px;font-size:12px;line-height:1;background:#17252beF;box-shadow:0 3px 8px #0005}\n@media(max-width:420px){#utility-controls{top:66px;right:9px;gap:6px}.utility-button{font-size:11px;padding:7px 9px}.hud{top:12px;left:9px;right:9px}.pill{padding:7px 9px;border-width:2px}}\n#game:fullscreen{width:100%;height:100%;height:100dvh}#game:fullscreen #view{min-height:0}
+#status{position:absolute;z-index:6;bottom:12px;left:50%;transform:translateX(-50%);background:#17252be8;border:1px solid #f7cf62;padding:7px 12px;border-radius:12px;font-size:11px;white-space:nowrap;box-shadow:0 3px 10px #0006}
+#utility-controls{position:absolute;z-index:7;top:66px;right:16px;display:flex;gap:7px;pointer-events:auto}
+.utility-button{width:34px;min-width:34px;min-height:34px;height:34px;padding:0;display:grid;place-items:center;border:2px solid #f7cf62;border-radius:10px;font-size:17px;line-height:1;background:#17252bef;box-shadow:0 3px 8px #0005}
+.utility-button:focus-visible{outline:3px solid white;outline-offset:2px}
+@media(max-width:420px){#utility-controls{top:58px;right:9px;gap:6px}.utility-button{width:32px;min-width:32px;height:32px;min-height:32px;font-size:16px}.hud{top:12px;left:9px;right:9px}.pill{padding:7px 9px;border-width:2px}}
+#game:fullscreen{width:100%;height:100%;height:100dvh}#game:fullscreen #view{min-height:0}
 @media(max-height:560px){.name-card{top:10px;padding:5px 18px}.controls{bottom:44px}#left,#right{min-height:60px}.footer{padding-bottom:7px}}
 </style>
 </head>
@@ -33,7 +38,8 @@ small{display:block;font-size:11px;opacity:.9;margin-top:5px}
  <div id="view">
   <div class="hud"><div class="pill">👋 SLAPS: <span id="score">0</span></div><div class="pill">⚡ COMBO: <span id="combo">0</span></div></div>
   <div class="name-card">BAITE</div>
-  <div id="message">SMACK! 💥</div>\n  <div id="utility-controls"><button class="utility-button" id="sound-toggle" type="button" aria-pressed="true">🔊 SOUND ON</button><button class="utility-button" id="fullscreen-toggle" type="button">⛶ FULL SCREEN</button></div>
+  <div id="message">SMACK! 💥</div>
+  <div id="utility-controls" aria-label="Game options"><button class="utility-button" id="sound-toggle" type="button" aria-label="Turn sound off" title="Turn sound off" aria-pressed="true">🔊</button><button class="utility-button" id="fullscreen-toggle" type="button" aria-label="Enter fullscreen" title="Enter fullscreen">⛶</button></div>
  </div>
  <div class="controls">
   <button id="left">👈 LEFT SLAP</button>
@@ -76,6 +82,9 @@ function playSlapSound(){
 const backgroundMusic = new Audio('./Background.mp3');
 backgroundMusic.preload='auto';backgroundMusic.loop=false;backgroundMusic.volume=0.28;
 let backgroundMusicStarted=false;
+let soundEnabled=true;
+function updateSoundButton(){const b=document.querySelector("#sound-toggle");b.textContent=soundEnabled?"🔊":"🔇";b.setAttribute("aria-label",soundEnabled?"Turn sound off":"Turn sound on");b.title=soundEnabled?"Turn sound off":"Turn sound on";b.setAttribute("aria-pressed",String(soundEnabled));}
+document.querySelector("#sound-toggle").addEventListener("click",()=>{soundEnabled=!soundEnabled;if(!soundEnabled){slapSounds.forEach(a=>{a.pause();a.currentTime=0;});backgroundMusic.pause();backgroundMusic.currentTime=0;}else if(backgroundMusicStarted){backgroundMusic.pause();backgroundMusic.currentTime=0;const p=backgroundMusic.play();if(p&&p.catch)p.catch(()=>{});}updateSoundButton();});
 function startBackgroundMusic(){
  if(backgroundMusicStarted)return;
  backgroundMusicStarted=true;
@@ -166,7 +175,20 @@ renderer.domElement.addEventListener('pointermove',e=>{
 const stopRotate=()=>{rotating=false};
 renderer.domElement.addEventListener('pointerup',stopRotate);
 renderer.domElement.addEventListener('pointercancel',stopRotate);
-const fullscreenToggle=document.querySelector("#fullscreen-toggle");\nfunction updateFullscreenButton(){fullscreenToggle.textContent=document.fullscreenElement?"↙ EXIT FULL":"⛶ FULL SCREEN";}\nfullscreenToggle.addEventListener("click",async()=>{\n try{\n  if(document.fullscreenElement){await document.exitFullscreen();}\n  else if(document.getElementById("game").requestFullscreen){await document.getElementById("game").requestFullscreen();}\n  else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}\n  else {fullscreenToggle.textContent="USE ADD TO HOME";}\n }catch(error){console.warn("Fullscreen is unavailable in this browser",error);fullscreenToggle.textContent="USE ADD TO HOME";}\n updateFullscreenButton();\n});\ndocument.addEventListener("fullscreenchange",updateFullscreenButton);\nconst clock=new THREE.Clock();
+const fullscreenToggle=document.querySelector("#fullscreen-toggle");
+function updateFullscreenButton(){const active=!!document.fullscreenElement;fullscreenToggle.textContent=active?"↙":"⛶";fullscreenToggle.setAttribute("aria-label",active?"Exit fullscreen":"Enter fullscreen");fullscreenToggle.title=active?"Exit fullscreen":"Enter fullscreen";}
+fullscreenToggle.addEventListener("click",async()=>{
+ try{
+  if(document.fullscreenElement){await document.exitFullscreen();}
+  else if(document.getElementById("game").requestFullscreen){await document.getElementById("game").requestFullscreen();}
+  else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}
+  else {fullscreenToggle.title="Fullscreen unavailable; try Add to Home Screen";}
+ }catch(error){console.warn("Fullscreen is unavailable in this browser",error);fullscreenToggle.title="Fullscreen unavailable; try Add to Home Screen";}
+ updateFullscreenButton();
+});
+document.addEventListener("fullscreenchange",updateFullscreenButton);
+updateFullscreenButton();
+const clock=new THREE.Clock();
 function resize(){const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(view);resize();
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(powerFallElapsed>=0){
