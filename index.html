@@ -55,7 +55,7 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);
 const group=new THREE.Group();scene.add(group);let model=null,headBone=null,headBaseRotation=null,headKick=0,headDirection=1,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
 const handRigs=[];
-let recentSlaps=[];let powerThrowVelocity=0,powerThrowSpin=0,powerThrowTimer=0,powerFallElapsed=-1;
+let recentSlaps=[];let powerThrowVelocity=0,powerThrowSpin=0,powerThrowTimer=0,powerFallElapsed=-1,powerFallSide=1;
 
 // Audio: each slap interrupts the previous effect and picks a random clip.
 const slapSoundFiles = ['Slap 1.mp3','Slap 2.mp3','Slap 3.mp3','Slap 4.mp3','Slap 7.mp3','Slap 8.mp3','Slap 9.mp3'];
@@ -122,7 +122,7 @@ function slap(side){
  if(isPowerSlap){
   recentSlaps=[];combo=0;
   document.querySelector('#combo').textContent='0';
-  powerThrowTimer=2;powerThrowVelocity=side*5.8;powerThrowSpin=side*1.65;powerFallElapsed=0;
+  powerThrowTimer=2;powerThrowVelocity=-side*5.8;powerThrowSpin=-side*1.65;powerFallSide=side>0?1:-1;powerFallElapsed=0;
  }
  hit=1;hitSide=side;headKick=isPowerSlap?.78:.42;headDirection=side<0?-1:1;
  const hand=handRigs.find(h=>h.side===side);
@@ -160,7 +160,8 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   if(t<.35){const p=t/.35;fallAmount=p*p*(3-2*p);}
   else if(t<1.35)fallAmount=1;
   else {const p=(t-1.35)/.65;fallAmount=1-p*p*(3-2*p);}
-  group.rotation.x=-1.05*fallAmount;
+  group.rotation.x=-.35*fallAmount;
+  group.rotation.z=powerFallSide*1.25*fallAmount;
   if(t>=2){powerFallElapsed=-1;group.rotation.x=0;}
  }
  if(powerThrowTimer>0){
@@ -171,7 +172,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   powerThrowSpin*=Math.pow(.12,dt);
   if(powerThrowTimer===0){powerThrowVelocity=0;powerThrowSpin=0;}
  }
- if(hit>0){const phase=(1-hit)*Math.PI*5;group.rotation.z=Math.sin(phase)*hit*.19;if(powerThrowTimer<=0)group.position.x=basePosition.x+Math.sin(phase)*hit*.20*hitSide;group.position.y=basePosition.y+Math.abs(Math.sin(phase))*hit*.035;hit=Math.max(0,hit-dt*2.6)}else{group.rotation.z*=.85;if(powerThrowTimer<=0)group.position.lerp(basePosition,.2)}
+ if(hit>0){const phase=(1-hit)*Math.PI*5;if(powerFallElapsed<0)group.rotation.z=Math.sin(phase)*hit*.19;if(powerThrowTimer<=0)group.position.x=basePosition.x+Math.sin(phase)*hit*.20*hitSide;group.position.y=basePosition.y+Math.abs(Math.sin(phase))*hit*.035;hit=Math.max(0,hit-dt*2.6)}else{group.rotation.z*=.85;if(powerThrowTimer<=0)group.position.lerp(basePosition,.2)}
  if(headBone && headBaseRotation){
   headKick=Math.max(0,headKick-dt*1.65);
   const wobble=headKick>0?Math.sin((.42-headKick)*Math.PI*7)*headKick*headDirection:0;
