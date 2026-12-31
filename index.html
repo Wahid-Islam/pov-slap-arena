@@ -57,7 +57,7 @@ const view=document.querySelector('#view');
 const scene=new THREE.Scene();scene.background=null;
 const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,2.22,3.25);camera.lookAt(0,2.72,0);scene.add(camera);
 const isMobile=matchMedia('(max-width: 768px), (pointer: coarse)').matches;
-const renderer=new THREE.WebGLRenderer({antialias:!isMobile,alpha:true,powerPreference:'high-performance'});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.25:1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;view.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:!isMobile,alpha:true,powerPreference:'high-performance'});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1:1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=false;view.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x647080,2.1));
 const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-3,7,5);key.castShadow=false;scene.add(key);
 const group=new THREE.Group();scene.add(group);let model=null,headBone=null,headBaseRotation=null,headKick=0,headDirection=1,basePosition=new THREE.Vector3(),hit=0,hitSide=1,score=0,combo=0,particles=[];
@@ -98,25 +98,25 @@ function makeHand(side){
  const armMat=new THREE.MeshStandardMaterial({color:0xc98f6d,roughness:.8,depthTest:false});
  const handMat=new THREE.MeshStandardMaterial({color:0xd9a17d,roughness:.75,depthTest:false});
  const sleeveMat=new THREE.MeshStandardMaterial({color:0xed6549,roughness:.9,depthTest:false});
- const arm=new THREE.Mesh(new THREE.CylinderGeometry(.17,.21,.78,16),armMat);arm.rotation.x=Math.PI/2;arm.position.z=.25;rig.add(arm);
- const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.19,16),sleeveMat);cuff.rotation.x=Math.PI/2;cuff.position.z=.49;rig.add(cuff);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.17,.21,.78,10),armMat);arm.rotation.x=Math.PI/2;arm.position.z=.25;rig.add(arm);
+ const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.19,10),sleeveMat);cuff.rotation.x=Math.PI/2;cuff.position.z=.49;rig.add(cuff);
  // Open palm inspired by the reference: broad palm, four upright fingers,
  // and a thumb angled outward. The palm faces the character/camera.
- const palm=new THREE.Mesh(new THREE.SphereGeometry(.255,24,18),handMat);
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(.255,14,10),handMat);
  palm.scale.set(1.02,1.12,.34);palm.position.set(0,.045,-.12);rig.add(palm);
  const fingerLengths=[.39,.46,.49,.43];
  for(let i=0;i<4;i++){
-  const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.061,fingerLengths[i],5,12),handMat);
+  const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.061,fingerLengths[i],3,8),handMat);
   finger.position.set((i-1.5)*.115,.39+fingerLengths[i]*.43,-.13);
   finger.rotation.z=(i-1.5)*-.035;rig.add(finger);
  }
- const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.073,.27,5,12),handMat);
+ const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.073,.27,3,8),handMat);
  thumb.position.set(side<0?.245:-.245,.005,-.115);
  thumb.rotation.z=side<0?-.78:.78;rig.add(thumb);
  // Soft finger-pad highlights make the open hand read clearly at game scale.
  const nailMat=new THREE.MeshStandardMaterial({color:0xf4c5a9,roughness:.65,depthTest:false});
  for(let i=0;i<4;i++){
-  const nail=new THREE.Mesh(new THREE.SphereGeometry(.032,12,8),nailMat);
+  const nail=new THREE.Mesh(new THREE.SphereGeometry(.032,7,5),nailMat);
   nail.scale.set(1,.7,.28);
   nail.position.set((i-1.5)*.115,.39+fingerLengths[i]*.88,-.075);rig.add(nail);
  }
@@ -190,8 +190,10 @@ fullscreenToggle.addEventListener("click",async()=>{
 document.addEventListener("fullscreenchange",updateFullscreenButton);
 updateFullscreenButton();
 const clock=new THREE.Clock();
+const renderInterval=isMobile?1000/30:1000/60;
+let lastRenderTime=0;
 function resize(){const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(view);resize();
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+function animate(now=0){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(powerFallElapsed>=0){
   powerFallElapsed=Math.min(2,powerFallElapsed+dt);
   const t=powerFallElapsed;
@@ -235,7 +237,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   if(p>=1){h.rig.visible=false;h.rig.position.set(h.side*1.02,-1.08,-.55);}
  }}
  particles=particles.filter(p=>p.life>0);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=3*dt;p.life-=dt*1.8;}
- renderer.render(scene,camera);
-}animate();
+ if(now-lastRenderTime>=renderInterval){renderer.render(scene,camera);lastRenderTime=now;}
+}requestAnimationFrame(animate);
 </script>
 </body></html>
