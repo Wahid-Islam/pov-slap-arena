@@ -191,7 +191,8 @@ document.addEventListener("fullscreenchange",updateFullscreenButton);
 updateFullscreenButton();
 const clock=new THREE.Clock();
 const renderInterval=isMobile?1000/30:1000/60;
-let lastRenderTime=0;
+const renderDebug=new URLSearchParams(location.search).has('debug');
+let lastRenderTime=0,lastDebugTime=0;
 function resize(){const w=view.clientWidth,h=view.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(view);resize();
 function animate(now=0){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
  if(powerFallElapsed>=0){
@@ -236,8 +237,21 @@ function animate(now=0){requestAnimationFrame(animate);const dt=Math.min(clock.g
   h.rig.rotation.z=(h.side<0?-.55:.55)*(1-pull)+(h.side<0?-.35:.35)*pull;
   if(p>=1){h.rig.visible=false;h.rig.position.set(h.side*1.02,-1.08,-.55);}
  }}
- particles=particles.filter(p=>p.life>0);for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=3*dt;p.life-=dt*1.8;}
- if(now-lastRenderTime>=renderInterval){renderer.render(scene,camera);lastRenderTime=now;}
+ // Update and compact the particle list in place to avoid allocating a new array every frame.
+ let alive=0;
+ for(let i=0;i<particles.length;i++){
+  const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=3*dt;p.life-=dt*1.8;
+  if(p.life>0)particles[alive++]=p;
+ }
+ particles.length=alive;
+ if(now-lastRenderTime>=renderInterval){
+  renderer.render(scene,camera);lastRenderTime=now;
+  if(renderDebug && now-lastDebugTime>=5000){
+   const info=renderer.info;
+   console.info('[POV Slap Arena] WebGL render stats', {calls:info.render.calls,triangles:info.render.triangles,points:info.render.points,lines:info.render.lines,geometries:info.memory.geometries,textures:info.memory.textures});
+   lastDebugTime=now;
+  }
+ }
 }requestAnimationFrame(animate);
 </script>
 </body></html>
